@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "PixelLens",
+  "version": "0.1.0",
+  "description": "Pixel-perfect design overlay: compare Figma mockups against the live page with blend modes, measure and eyedropper tools.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://api.figma.com/*",
+    "https://figma-alpha-api.s3.us-west-2.amazonaws.com/*"
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "Toggle PixelLens panel",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Toggle PixelLens panel"
+    }
+  }
+}
