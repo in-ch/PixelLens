@@ -1,0 +1,15 @@
+# IDE
+.idea/*
+
+# Build artifacts
+dist/*
+
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Coverage / profiling output
+*.profraw
+
+# Internal dev-only agent definitions (not part of the published extension)
+design-agents/
