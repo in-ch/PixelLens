@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PixelLens demo — implementation (intentionally misaligned)</title>
+<!--
+  This file is an intentionally "pixel-misaligned" implementation of mock-img.png (the reference mockup).
+  When you overlay mock-img.png on this page with PixelLens (Scale 50%, since it's @2x),
+  the Diff blend reveals differences in font size, spacing, position, icon size, color, and radius.
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --ink: #14172b; --dim: #9aa1ae; --line: #e3e5ee; --bg: #ffffff;
+    --accent: #6366f1; --accent2: #a855f7; --card: #f4f5fa;
+  }
+  html, body {
+    background: var(--bg); color: var(--ink);
+    font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas { width: 1200px; margin: 0 auto; position: relative; }
+
+  /* nav — height/padding/gap/font/button size misaligned */
+  .nav { height: 64px; display: flex; align-items: center; padding: 0 40px; gap: 20px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 22px; letter-spacing: 0; }
+  .brand .mark { width: 28px; height: 28px; flex: none; }
+  .links { display: flex; gap: 18px; margin-left: 32px; }
+  .links a { font-size: 13.5px; color: var(--dim); text-decoration: none; font-weight: 500; }
+  .spacer { margin-left: auto; }
+  .ico-btn { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 14px; border: none; border-radius: 8px; cursor: pointer; font-family: inherit; }
+  .btn.primary { background: linear-gradient(120deg, var(--accent), var(--accent2)); color: #fff; padding: 9px 16px; }
+  .btn.ghost { background: #eef0f6; color: var(--ink); padding: 9px 16px; }
+
+  /* hero — padding/gap/alignment/width misaligned */
+  .hero { display: flex; padding: 48px 40px 48px; gap: 40px; align-items: flex-start; }
+  .hero-copy { width: 600px; flex: none; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; background: #f0eefb; color: #6d5cd8; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; letter-spacing: 0; }
+  .hero h1 { font-size: 44px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; margin: 16px 0 14px; }
+  .hero h1 .grad { background: linear-gradient(120deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { font-size: 16px; line-height: 1.7; color: var(--dim); width: 440px; }
+  .cta-row { display: flex; gap: 12px; margin-top: 24px; }
+  .trust { display: flex; align-items: center; gap: 8px; margin-top: 28px; }
+  .avatars { display: flex; }
+  .avatars span { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; margin-left: -8px; }
+  .avatars span:first-child { margin-left: 0; }
+  .trust small { font-size: 12px; color: var(--dim); font-weight: 500; }
+
+  /* visual — size/position/shadow/chart spacing misaligned */
+  .visual { flex: 1; height: 320px; border-radius: 16px; background: linear-gradient(120deg, #7c7cf9, #a878ff); padding: 20px; position: relative; box-shadow: 0 14px 36px rgba(99,102,241,.22); }
+  .mini { position: absolute; left: 30px; top: 44px; width: 330px; background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 10px 28px rgba(20,23,43,.16); }
+  .mini-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .mini-h b { font-size: 13px; }
+  .mini-h em { font-size: 11px; color: #16a34a; font-style: normal; font-weight: 700; }
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 78px; }
+  .bars i { flex: 1; border-radius: 5px 5px 0 0; background: linear-gradient(180deg, #7c7cf9, #c3b8ff); }
+  .chips { position: absolute; right: 20px; bottom: 22px; display: flex; flex-direction: column; gap: 8px; }
+  .chip { background: rgba(255,255,255,.92); border-radius: 8px; padding: 7px 11px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.1); }
+
+  /* stats — padding/gap/number size/radius misaligned */
+  .stats { display: flex; padding: 16px 40px 48px; gap: 20px; }
+  .stat { flex: 1; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .stat b { display: block; font-size: 34px; font-weight: 700; letter-spacing: 0; }
+  .stat span { font-size: 13px; color: var(--dim); font-weight: 500; }
+
+  /* features — gap/padding/icon size/font misaligned */
+  .features { display: flex; padding: 16px 40px 56px; gap: 32px; }
+  .feat { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .feat .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: #fff; margin-bottom: 14px; }
+  .feat h3 { font-size: 16.5px; font-weight: 700; letter-spacing: 0; margin-bottom: 6px; }
+  .feat p { font-size: 13.5px; line-height: 1.55; color: var(--dim); }
+
+  /* cta band — margin/height/padding/font/radius misaligned */
+  .cta-band { margin: 0 40px 56px; height: 160px; border-radius: 18px; background: linear-gradient(135deg, #6366f1, #a855f7); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+  .cta-band h2 { color: #fff; font-size: 26px; font-weight: 700; letter-spacing: 0; }
+  .cta-band p { color: rgba(255,255,255,.8); font-size: 14px; margin-top: 8px; }
+  .btn.white { background: #fff; color: var(--accent); padding: 12px 22px; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <nav class="nav">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 30 30" fill="none">
+        <rect width="30" height="30" rx="9" fill="url(#g1)"/>
+        <circle cx="15" cy="15" r="6.5" stroke="#fff" stroke-width="2.4"/>
+        <line x1="19.5" y1="19.5" x2="23" y2="23" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+        <defs><linearGradient id="g1" x1="0" y1="0" x2="30" y2="30"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+      </svg>
+      PixelLens
+    </div>
+    <div class="links">
+      <a>Product</a><a>Features</a><a>Pricing</a><a>Docs</a>
+    </div>
+    <div class="spacer"></div>
+    <button class="ico-btn" aria-label="search">
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="2"/><line x1="12.5" y1="12.5" x2="16" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="btn primary">Get started</button>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">
+        <svg width="12" height="12" viewBox="0 0 13 13" fill="#6d5cd8"><path d="M6.5 0l1.6 3.9L12 5.5 8.1 7.1 6.5 11 4.9 7.1 1 5.5l3.9-1.6z"/></svg>
+        NEW · v2.0 released
+      </span>
+      <h1>Ship <span class="grad">pixel-perfect</span><br>UI, every single release.</h1>
+      <p>Overlay your design mockups on the live page, spot every misaligned pixel, and hand the exact numbers to your AI assistant.</p>
+      <div class="cta-row">
+        <button class="btn primary">
+          Start free trial
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><line x1="2" y1="8" x2="13" y2="8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M9 4l4 4-4 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="btn ghost">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#14172b" stroke-width="1.6"/><path d="M6.5 5.5l4 2.5-4 2.5z" fill="#14172b"/></svg>
+          Watch demo
+        </button>
+      </div>
+      <div class="trust">
+        <div class="avatars">
+          <span style="background:linear-gradient(135deg,#f87171,#fb923c)"></span>
+          <span style="background:linear-gradient(135deg,#34d399,#10b981)"></span>
+          <span style="background:linear-gradient(135deg,#60a5fa,#3b82f6)"></span>
+          <span style="background:linear-gradient(135deg,#c084fc,#a855f7)"></span>
+        </div>
+        <small>Trusted by 2,000+ product teams</small>
+      </div>
+    </div>
+
+    <div class="visual">
+      <div class="mini">
+        <div class="mini-h"><b>Weekly diff</b><em>▲ 18%</em></div>
+        <div class="bars">
+          <i style="height:42%"></i><i style="height:64%"></i><i style="height:50%"></i>
+          <i style="height:82%"></i><i style="height:70%"></i><i style="height:96%"></i><i style="height:58%"></i>
+        </div>
+      </div>
+      <div class="chips">
+        <div class="chip"><svg width="12" height="12" viewBox="0 0 13 13" fill="none"><path d="M2 7l3 3 6-7" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> 0 px off</div>
+        <div class="chip"><svg width="12" height="12" viewBox="0 0 13 13" fill="#a855f7"><circle cx="6.5" cy="6.5" r="5"/></svg> 3 layers synced</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><b>99.9%</b><span>Overlay accuracy</span></div>
+    <div class="stat"><b>12k+</b><span>Projects measured</span></div>
+    <div class="stat"><b>4.9/5</b><span>Average rating</span></div>
+  </section>
+
+  <section class="features">
+    <div class="feat">
+      <div class="ic" style="background:linear-gradient(135deg,#6366f1,#a855f7)">
+        <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><path d="M12 2L4 12h6l-1 8 8-11h-6z" fill="#fff"/></svg>
+      </div>
+      <h3>Instant diff</h3>
+      <p>Difference and onion-skin blends reveal every mismatch the moment it appears.</p>
+    </div>
+    <div class="feat">
+      <div class="ic" style="background:linear-gradient(135deg,#10b981,#059669)">
+        <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><path d="M11 2l7 3v5c0 5-3 8-7 9-4-1-7-4-7-9V5z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>
+      </div>
+      <h3>Pixel guardrails</h3>
+      <p>Lock breakpoints and catch regressions before they ever reach production.</p>
+    </div>
+    <div class="feat">
+      <div class="ic" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">
+        <svg width="20" height="20" viewBox="0 0 22 22" fill="none"><path d="M3 18V9M9 18V4M15 18v-6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </div>
+      <h3>AI handoff</h3>
+      <p>Copy exact metrics to the clipboard and let Claude align the markup for you.</p>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div>
+      <h2>Start measuring in 30 seconds.</h2>
+      <p>No card required. Works on any site, right inside your browser.</p>
+    </div>
+    <button class="btn white">
+      Add to Chrome
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><line x1="2" y1="8" x2="13" y2="8" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/><path d="M9 4l4 4-4 4" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </section>
+</div>
+</body>
+</html>
