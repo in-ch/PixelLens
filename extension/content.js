@@ -1575,10 +1575,11 @@
     return false;
   }
 
+  // Returns true only when the element was actually flashed (so callers can count real highlights, not filtered noise)
   function flashElement(el, kind) {
-    if (!(el instanceof Element) || !el.isConnected || isOurNode(el)) return;
+    if (!(el instanceof Element) || !el.isConnected || isOurNode(el)) return false;
     const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return; // skip invisible elements
+    if (r.width === 0 && r.height === 0) return false; // skip invisible elements
     let entry = hlMap.get(el);
     if (!entry) {
       const box = document.createElement('div');
@@ -1602,15 +1603,23 @@
       entry.box.style.opacity = '0';
       entry.removeTimer = setTimeout(() => { entry.box.remove(); hlMap.delete(el); }, 450);
     }, 1500);
+    return true;
   }
 
   function onMutations(muts) {
     if (!domWatch || !visible) return;
-    let count = 0;
+    let count = 0; // per-batch cap counts only real highlights — prevents excessive boxing during a re-render storm
     for (const m of muts) {
-      if (count > 60) break; // per-batch cap — prevents excessive highlighting during a re-render storm
-      flashElement(m.target, m.attributeName === 'class' ? 'class' : 'style');
-      count++;
+      if (count > 60) break;
+      if (m.type === 'childList') {
+        // Newly inserted elements (e.g. nodes added via HMR/JS) — box each top-level added node
+        for (const node of m.addedNodes) {
+          if (count > 60) break;
+          if (flashElement(node, 'added')) count++;
+        }
+      } else if (flashElement(m.target, m.attributeName === 'class' ? 'class' : 'style')) {
+        count++;
+      }
     }
   }
 
@@ -1624,7 +1633,9 @@
     if (on) {
       domObserver = new MutationObserver(onMutations);
       domObserver.observe(document.documentElement, {
-        attributes: true, attributeFilter: ['style', 'class'], subtree: true,
+        attributes: true, attributeFilter: ['style', 'class'],
+        childList: true, // also detect newly added nodes (our own nodes are filtered out in flashElement → no self-trigger loop)
+        subtree: true,
       });
     } else {
       domObserver?.disconnect();
